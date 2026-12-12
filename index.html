@@ -10,13 +10,13 @@
 </head>
 <body>
   <div class="app-layout">
-    <!-- SIDEBAR IDENTIQUE AU SCREEN -->
+    <!-- SIDEBAR -->
     <aside class="sidebar">
       <div>
         <div class="sidebar-header">
           <div class="brand-title">📦 FOXHOLE</div>
           <div class="user-meta">57E | H SGT | PRIMOR090</div>
-          <div class="role-badge" id="sidebarRoleBadge">👤 MEMBRE</div>
+          <div class="role-badge" id="sidebarRoleBadge">🎓 MODE FORMATEUR</div>
         </div>
 
         <nav class="sidebar-nav">
@@ -58,36 +58,28 @@
           <div class="panel-header">
             <div>
               <h1>🎓 DISPONIBILITÉS FORMATEURS (ÉTAPE 1/2)</h1>
-              <p class="subtext">En début de semaine, les formateurs renseignent leurs créneaux et les brevets qu'ils peuvent encadrer.</p>
+              <p class="subtext">Cliquez sur un créneau du calendrier pour choisir précisément <strong>quelles formations</strong> vous voulez animer à cet horaire.</p>
             </div>
             <button class="btn-amber-outline" onclick="switchPage('member', event)">
               PASSER À LA VUE MEMBRE →
             </button>
           </div>
 
-          <div class="form-grid">
-            <div class="form-col">
-              <label class="field-label">FORMATIONS QUE LE FORMATEUR PEUT ANIMER :</label>
-              <input type="text" class="input-dark" placeholder="🔍 Filtrer les formations..." onkeyup="filterList(this.value, 'trainerFormationList')" />
-              <div class="checklist-box" id="trainerFormationList"></div>
-            </div>
-
-            <div class="form-col-side">
+          <div class="trainer-top-bar">
+            <div style="min-width: 280px;">
               <label class="field-label">SIMULER EN TANT QUE FORMATEUR :</label>
               <select id="trainerSelect" class="input-dark" onchange="renderTrainerCalendar()">
-                <option value="Firetech">Firetech (Instructeur Génie/Logi)</option>
+                <option value="Firetech">Firetech (Instructeur Facility & Logi)</option>
                 <option value="Catalan">Catalan (Officier / Multi-rôles)</option>
-                <option value="Valkyrie">Valkyrie (Instructeur Combat/Artillerie)</option>
+                <option value="Valkyrie">Valkyrie (Instructeur Armes Lourdes & Sniper)</option>
               </select>
+            </div>
 
-              <label class="field-label" style="margin-top: 12px;">CRÉNEAUX PUBLIÉS PAR CE FORMATEUR :</label>
-              <div class="selected-slots-box" id="trainerSummaryBox">
+            <div style="flex: 1;">
+              <label class="field-label">RÉSUMÉ DES CRÉNEAUX PUBLIÉS PAR CE FORMATEUR :</label>
+              <div class="selected-slots-box" id="trainerSummaryBox" style="margin-bottom: 0; min-height: 42px;">
                 Aucun créneau sélectionné.
               </div>
-
-              <button class="btn-primary" onclick="saveTrainerSlots()">
-                PUBLIER CES DISPONIBILITÉS
-              </button>
             </div>
           </div>
         </section>
@@ -95,11 +87,11 @@
         <section class="panel">
           <div class="calendar-toolbar">
             <div>
-              <h2>🗓️ CALENDRIER DES FORMATEURS</h2>
-              <p class="subtext">Cliquez sur les cases pour ajouter/retirer les créneaux du formateur sélectionné. Les créneaux des autres formateurs restent visibles.</p>
+              <h2>🗓️ CALENDRIER DES FORMATEURS (CLIQUEZ SUR UNE CASE POUR CONFIGURER)</h2>
+              <p class="subtext">Chaque horaire peut contenir une ou plusieurs formations au choix du formateur.</p>
             </div>
             <div class="legend">
-              <span class="legend-item"><i class="dot dot-trainer"></i> Formateur actif</span>
+              <span class="legend-item"><i class="dot dot-trainer"></i> Créneaux du formateur actif</span>
               <span class="legend-item"><i class="dot dot-other"></i> Autres formateurs</span>
             </div>
           </div>
@@ -118,7 +110,7 @@
           <div class="panel-header">
             <div>
               <h1>📅 RÉSERVATION DE FORMATION — MEMBRE (ÉTAPE 2/2)</h1>
-              <p class="subtext">Cochez les brevets souhaités et indiquez vos horaires. Le système croise vos dispos avec celles des formateurs.</p>
+              <p class="subtext">Cochez les brevets souhaités et indiquez vos horaires. Le système croise vos dispos avec les formations proposées sur chaque créneau.</p>
             </div>
             <button class="btn-amber-outline" onclick="switchPage('trainer', event)">
               ← RETOUR ESPACE FORMATEURS
@@ -128,7 +120,7 @@
           <div class="form-grid">
             <div class="form-col">
               <label class="field-label">BREVETS QUE JE SOUHAITE PASSER :</label>
-              <input type="text" class="input-dark" placeholder="🔍 Filtrer les brevets... (ex: Sapeur)" onkeyup="filterList(this.value, 'memberFormationList')" />
+              <input type="text" class="input-dark" placeholder="🔍 Filtrer les brevets... (ex: Facility, Sniper, Roquette)" onkeyup="filterList(this.value, 'memberFormationList')" />
               <div class="checklist-box" id="memberFormationList"></div>
             </div>
 
@@ -145,7 +137,7 @@
               </div>
 
               <button class="btn-primary" onclick="runMatching()">
-                LANCER LE CROISEMENT AUTO
+                ACTUALISER LE CROISEMENT
               </button>
             </div>
           </div>
@@ -155,7 +147,7 @@
           <div class="calendar-toolbar">
             <div>
               <h2>🗓️ MON CALENDRIER DE DISPONIBILITÉS</h2>
-              <p class="subtext">Cliquez sur vos créneaux libres. Les cases deviennent <span class="text-amber">AMBRE</span> dès qu'un formateur correspond à votre demande.</p>
+              <p class="subtext">Cliquez sur vos créneaux libres. Les cases passent en <span class="text-amber">AMBRE</span> dès qu'un formateur propose l'un de vos brevets à cet horaire.</p>
             </div>
             <div class="legend">
               <span class="legend-item"><i class="dot dot-user"></i> Mes dispos</span>
@@ -175,6 +167,31 @@
       </div>
 
     </main>
+  </div>
+
+  <!-- MODALE DE SÉLECTION DES FORMATIONS POUR UN CRÉNEAU FORMATEUR -->
+  <div id="slotModal" class="modal-backdrop" style="display: none;" onclick="closeSlotModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle">CONFIGURER LE CRÉNEAU</h2>
+          <p class="subtext" id="modalSubtitle">Sélectionnez les formations que vous acceptez d'animer sur cet horaire :</p>
+        </div>
+        <button class="btn-close-modal" onclick="closeSlotModal()">✕</button>
+      </div>
+
+      <div class="modal-actions-top">
+        <button class="btn-mini" onclick="selectAllModalFormations(true)">Tout cocher</button>
+        <button class="btn-mini" onclick="selectAllModalFormations(false)">Tout décocher (Libérer le créneau)</button>
+      </div>
+
+      <div class="checklist-box" id="modalFormationList" style="max-height: 280px;"></div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeSlotModal()">ANNULER</button>
+        <button class="btn-primary" style="width: auto; padding: 10px 20px;" onclick="saveModalSlot()">ENREGISTRER CE CRÉNEAU</button>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
