@@ -1,47 +1,63 @@
 const FORMATIONS = [
-  { id: 'sapeur', name: 'SAPEUR / DÉMINAGE & FORTIFICATIONS', quota: 3 },
-  { id: 'facility', name: 'FACILITY / GESTION INFRASTRUCTURE', quota: 3 },
-  { id: 'inf_base', name: 'INFANTERIE DE BASE & TRANCHÉES', quota: 4 },
-  { id: 'arty', name: 'ARTILLERIE (SPOTTER & SERVANT)', quota: 4 },
-  { id: 'tank', name: 'BLINDÉS (CHEF DE CHAR & TIREUR)', quota: 3 },
-  { id: 'logi', name: 'LOGISTIQUE FRONT & BACKLINE', quota: 2 }
+  { id: 'logi_simple', name: 'Logistique simple', quota: 2 },
+  { id: 'logi_avance', name: 'Logistique avancé', quota: 2 },
+  { id: 'arme_kinetique', name: 'Arme lourde kinétique', quota: 3 },
+  { id: 'arme_grenadier', name: 'Arme lourd grenadier', quota: 3 },
+  { id: 'medecin_simple', name: 'Médecin de combat simple', quota: 3 },
+  { id: 'facility_simple', name: 'Facility simple', quota: 3 },
+  { id: 'facility_avance', name: 'Facility avancé', quota: 3 },
+  { id: 'arme_campagne', name: 'Arme de campagne simple', quota: 3 },
+  { id: 'sniper', name: 'Sniper', quota: 2 },
+  { id: 'arme_roquette', name: 'Arme lourde à roquette', quota: 3 }
 ];
 
 const DAYS = ['LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI', 'SAMEDI', 'DIMANCHE'];
 const HOURS = ['17h-18h', '18h-19h', '19h-20h', '20h-21h', '21h-22h', '22h-23h'];
 
-// État par défaut pour que la démo soit immédiatement parlante
+// Chaque formateur associe un créneau ("JOUR_HEURE") à la liste précise des formations qu'il accepte ce jour-là
 const DEFAULT_STATE = {
   trainers: {
     Firetech: {
-      formations: ['sapeur', 'facility'],
-      slots: ['LUNDI_18h-19h', 'JEUDI_20h-21h', 'SAMEDI_18h-19h']
+      schedule: {
+        'LUNDI_18h-19h': ['facility_simple', 'facility_avance'],
+        'JEUDI_20h-21h': ['facility_simple', 'logi_simple', 'logi_avance'],
+        'SAMEDI_18h-19h': ['facility_avance']
+      }
     },
     Catalan: {
-      formations: ['facility', 'logi'],
-      slots: ['VENDREDI_21h-22h']
+      schedule: {
+        'VENDREDI_21h-22h': ['logi_avance', 'arme_campagne']
+      }
     },
     Valkyrie: {
-      formations: ['inf_base', 'arty'],
-      slots: ['DIMANCHE_17h-18h']
+      schedule: {
+        'JEUDI_20h-21h': ['arme_kinetique', 'arme_roquette'],
+        'DIMANCHE_17h-18h': ['sniper', 'medecin_simple', 'arme_grenadier']
+      }
     }
   },
   member: {
-    formations: ['sapeur'],
+    formations: ['facility_simple', 'arme_roquette'],
     slots: ['JEUDI_19h-20h', 'JEUDI_20h-21h', 'SAMEDI_18h-19h']
   }
 };
 
-let state = JSON.parse(localStorage.getItem('foxhole_57e_sim')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let state = JSON.parse(localStorage.getItem('foxhole_57e_sim_v2')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let activeModalSlot = null;
 
 function saveState() {
-  localStorage.setItem('foxhole_57e_sim', JSON.stringify(state));
+  localStorage.setItem('foxhole_57e_sim_v2', JSON.stringify(state));
 }
 
 function resetSimulation() {
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   saveState();
   renderAll();
+}
+
+function getFormationName(id) {
+  const f = FORMATIONS.find(item => item.id === id);
+  return f ? f.name : id;
 }
 
 // Navigation entre les 2 pages
@@ -68,59 +84,65 @@ function filterList(query, containerId) {
 }
 
 // =========================================================
-// LOGIQUE PAGE 1 : FORMATEURS
+// PAGE 1 : FORMATEURS (CHOIX DES FORMATIONS PAR CRÉNEAU)
 // =========================================================
-function renderTrainerFormations() {
+function openSlotModal(slotKey) {
+  activeModalSlot = slotKey;
   const trainerName = document.getElementById('trainerSelect').value;
-  const trainerData = state.trainers[trainerName];
-  const container = document.getElementById('trainerFormationList');
+  const currentFormations = state.trainers[trainerName].schedule[slotKey] || [];
+  const [day, hour] = slotKey.split('_');
+
+  document.getElementById('modalTitle').innerText = `🎓 ${trainerName.toUpperCase()} — ${day} ${hour}`;
+  const container = document.getElementById('modalFormationList');
   container.innerHTML = '';
 
   FORMATIONS.forEach(f => {
-    const checked = trainerData.formations.includes(f.id) ? 'checked' : '';
+    const checked = currentFormations.includes(f.id) ? 'checked' : '';
     container.innerHTML += `
       <label class="check-item">
         <span>
-          <input type="checkbox" ${checked} onchange="toggleTrainerFormation('${f.id}')" />
+          <input type="checkbox" class="modal-formation-cb" value="${f.id}" ${checked} />
           ${f.name}
         </span>
-        <span class="badge-quota">Quota: ${f.quota}</span>
+        <span class="badge-quota">Quota min: ${f.quota}</span>
       </label>
     `;
   });
+
+  document.getElementById('slotModal').style.display = 'flex';
 }
 
-function toggleTrainerFormation(formationId) {
+function selectAllModalFormations(checkedState) {
+  document.querySelectorAll('.modal-formation-cb').forEach(cb => {
+    cb.checked = checkedState;
+  });
+}
+
+function closeSlotModal(event) {
+  if (event && event.target !== document.getElementById('slotModal')) return;
+  document.getElementById('slotModal').style.display = 'none';
+  activeModalSlot = null;
+}
+
+function saveModalSlot() {
+  if (!activeModalSlot) return;
   const trainerName = document.getElementById('trainerSelect').value;
-  const list = state.trainers[trainerName].formations;
-  const idx = list.indexOf(formationId);
-  if (idx > -1) list.splice(idx, 1);
-  else list.push(formationId);
+  const selected = Array.from(document.querySelectorAll('.modal-formation-cb:checked')).map(cb => cb.value);
+
+  if (selected.length > 0) {
+    state.trainers[trainerName].schedule[activeModalSlot] = selected;
+  } else {
+    delete state.trainers[trainerName].schedule[activeModalSlot];
+  }
 
   saveState();
+  closeSlotModal();
   renderTrainerCalendar();
-}
-
-function toggleTrainerSlot(slotKey) {
-  const trainerName = document.getElementById('trainerSelect').value;
-  const slots = state.trainers[trainerName].slots;
-  const idx = slots.indexOf(slotKey);
-  if (idx > -1) slots.splice(idx, 1);
-  else slots.push(slotKey);
-
-  saveState();
-  renderTrainerCalendar();
-}
-
-function saveTrainerSlots() {
-  saveState();
-  alert('Disponibilités du formateur enregistrées ! Passez maintenant sur "2. Réservation Membre" pour tester le croisement.');
 }
 
 function renderTrainerCalendar() {
-  renderTrainerFormations();
   const activeTrainer = document.getElementById('trainerSelect').value;
-  const activeData = state.trainers[activeTrainer];
+  const activeSchedule = state.trainers[activeTrainer].schedule;
   const table = document.getElementById('trainerCalendarGrid');
 
   let html = '<thead><tr><th>HORAIRE</th>' + DAYS.map(d => `<th>${d}</th>`).join('') + '</tr></thead><tbody>';
@@ -129,26 +151,27 @@ function renderTrainerCalendar() {
     html += `<tr><td class="hour-col">${hour}</td>`;
     DAYS.forEach(day => {
       const key = `${day}_${hour}`;
-      const isCurrentTrainer = activeData.slots.includes(key);
+      const myFormations = activeSchedule[key] || [];
 
-      // Vérifie si un autre formateur a pris ce créneau
+      // Autres formateurs sur ce même créneau
       const otherTrainers = Object.entries(state.trainers)
-        .filter(([name, data]) => name !== activeTrainer && data.slots.includes(key))
-        .map(([name]) => name);
+        .filter(([name, data]) => name !== activeTrainer && data.schedule[key] && data.schedule[key].length > 0)
+        .map(([name, data]) => `${name} (${data.schedule[key].length})`);
 
       let cellClass = 'slot-cell';
       let label = '+';
 
-      if (isCurrentTrainer) {
+      if (myFormations.length > 0) {
         cellClass += ' slot-trainer';
-        const tags = activeData.formations.map(id => id.toUpperCase()).join(', ') || 'AUCUNE FORMA';
-        label = `🎓 ${activeTrainer}<br><small>${tags}</small>`;
+        const names = myFormations.map(id => getFormationName(id));
+        const preview = names.length <= 2 ? names.join('<br>') : `${names[0]}<br>+${names.length - 1} autre(s)`;
+        label = `🎓 <strong>${activeTrainer}</strong><span class="cell-tags">${preview}</span>`;
       } else if (otherTrainers.length > 0) {
         cellClass += ' slot-other';
         label = `👤 ${otherTrainers.join(', ')}`;
       }
 
-      html += `<td class="${cellClass}" onclick="toggleTrainerSlot('${key}')">${label}</td>`;
+      html += `<td class="${cellClass}" onclick="openSlotModal('${key}')">${label}</td>`;
     });
     html += '</tr>';
   });
@@ -157,13 +180,14 @@ function renderTrainerCalendar() {
   table.innerHTML = html;
 
   const summary = document.getElementById('trainerSummaryBox');
-  summary.innerHTML = activeData.slots.length
-    ? activeData.slots.map(s => `• ${s.replace('_', ' ')} (${activeData.formations.join(', ') || 'aucune forma'})`).join('<br>')
-    : 'Aucun créneau sélectionné pour ce formateur.';
+  const entries = Object.entries(activeSchedule);
+  summary.innerHTML = entries.length
+    ? entries.map(([slot, fIds]) => `• <strong>${slot.replace('_', ' ')}</strong> : ${fIds.map(getFormationName).join(', ')}`).join('<br>')
+    : 'Aucun créneau publié. Cliquez sur une case du calendrier ci-dessous.';
 }
 
 // =========================================================
-// LOGIQUE PAGE 2 : MEMBRES & CROISEMENT
+// PAGE 2 : MEMBRES & CROISEMENT
 // =========================================================
 function renderMemberFormations() {
   const container = document.getElementById('memberFormationList');
@@ -177,7 +201,7 @@ function renderMemberFormations() {
           <input type="checkbox" ${checked} onchange="toggleMemberFormation('${f.id}')" />
           ${f.name}
         </span>
-        <span class="badge-quota">Quota min: ${f.quota} joueurs</span>
+        <span class="badge-quota">Quota min: ${f.quota}</span>
       </label>
     `;
   });
@@ -205,16 +229,14 @@ function toggleMemberSlot(slotKey) {
   runMatching();
 }
 
-// Trouve les formateurs compatibles sur un créneau donné
 function findMatchesForSlot(slotKey) {
   const matches = [];
   Object.entries(state.trainers).forEach(([trainerName, data]) => {
-    if (data.slots.includes(slotKey)) {
-      const commonFormations = data.formations.filter(f => state.member.formations.includes(f));
-      commonFormations.forEach(fId => {
-        matches.push({ trainer: trainerName, formationId: fId });
-      });
-    }
+    const offeredOnSlot = data.schedule[slotKey] || [];
+    const commonFormations = offeredOnSlot.filter(fId => state.member.formations.includes(fId));
+    commonFormations.forEach(fId => {
+      matches.push({ trainer: trainerName, formationId: fId });
+    });
   });
   return matches;
 }
@@ -237,7 +259,9 @@ function renderMemberCalendar() {
 
       if (isMemberDispo && matches.length > 0) {
         cellClass += ' slot-match';
-        label = `⚡ MATCH : ${matches[0].formationId.toUpperCase()}<br><small>Formateur: ${matches[0].trainer}</small>`;
+        const firstMatchName = getFormationName(matches[0].formationId);
+        const extra = matches.length > 1 ? ` (+${matches.length - 1})` : '';
+        label = `⚡ MATCH<span class="cell-tags">${firstMatchName}${extra}<br>(${matches[0].trainer})</span>`;
       } else if (isMemberDispo) {
         cellClass += ' slot-user';
         label = '✓ Dispo';
@@ -279,11 +303,11 @@ function runMatching() {
 
       container.innerHTML += `
         <div class="match-card ${isQuotaReached ? '' : 'pending'}">
-          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px; gap:8px;">
             <strong style="color:${isQuotaReached ? 'var(--amber)' : '#93c5fd'}; font-family:'Oswald',sans-serif;">
-              ${isQuotaReached ? '✅ SESSION VALIDÉE (QUOTA ATTEINT)' : '⏳ EN ATTENTE DE JOUEURS'} — ${fObj.name}
+              ${isQuotaReached ? '✅ SESSION VALIDÉE (QUOTA ATTEINT)' : '⏳ EN ATTENTE DE JOUEURS'} — ${fObj.name.toUpperCase()}
             </strong>
-            <span style="font-family:'JetBrains Mono',monospace; font-size:11px;">${day} ${hour}</span>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:11px; white-space:nowrap;">${day} ${hour}</span>
           </div>
           <div style="font-size:12px; color:#9ba3af;">
             Formateur : <strong>${m.trainer}</strong> • Inscrits : <strong>${participants.length}/${fObj.quota}</strong> (${participants.join(', ')})
@@ -305,7 +329,7 @@ function runMatching() {
   });
 
   if (!foundAny) {
-    container.innerHTML = `<p class="subtext">Aucun créneau commun détecté pour l'instant entre vos disponibilités et celles publiées dans l'Espace Formateurs.</p>`;
+    container.innerHTML = `<p class="subtext">Aucun créneau commun détecté pour l'instant entre vos disponibilités et les formations proposées par les formateurs.</p>`;
   }
 }
 
@@ -315,5 +339,4 @@ function renderAll() {
   runMatching();
 }
 
-// Initialisation
 renderAll();
