@@ -322,17 +322,6 @@ h2 {
   filter: brightness(1.08);
 }
 
-.btn-secondary {
-  background: #1b222c;
-  color: #9fb0c7;
-  border: 1px solid #2b3544;
-  padding: 10px 16px;
-  font-family: 'Oswald', sans-serif;
-  font-size: 12px;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
 /* CALENDRIER */
 .calendar-toolbar {
   display: flex;
@@ -389,25 +378,51 @@ h2 {
 
 .calendar-table td {
   border: 1px solid var(--border-color);
-  padding: 8px 6px;
+  padding: 6px;
   text-align: center;
-  cursor: pointer;
-  transition: 0.12s;
-  min-width: 130px;
-  height: 54px;
+  min-width: 148px;
+  height: 56px;
   vertical-align: middle;
 }
 
 .calendar-table td.hour-col {
   background: var(--bg-input);
   color: var(--text-muted);
-  cursor: default;
   min-width: 75px;
   font-weight: 600;
 }
 
-.calendar-table td.slot-cell:hover {
+.calendar-table td.member-slot-cell {
+  cursor: pointer;
+  transition: 0.12s;
+}
+
+.calendar-table td.member-slot-cell:hover {
   background: rgba(255, 255, 255, 0.06);
+}
+
+.slot-select {
+  width: 100%;
+  background: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid #2b3544;
+  border-radius: 3px;
+  padding: 4px 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.slot-select:focus {
+  outline: none;
+  border-color: var(--amber);
+}
+
+.other-trainer-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 9.5px;
+  color: #c4b5fd;
 }
 
 .slot-user {
@@ -471,70 +486,4 @@ h2 {
   font-size: 11px;
   color: #dcddde;
   line-height: 1.45;
-}
-
-/* MODALE */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-  padding: 16px;
-}
-
-.modal-box {
-  background: var(--bg-panel);
-  border: 1px solid var(--amber);
-  border-radius: 4px;
-  width: 100%;
-  max-width: 520px;
-  padding: 20px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 12px;
-}
-
-.btn-close-modal {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 18px;
-  cursor: pointer;
-}
-
-.modal-actions-top {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.btn-mini {
-  background: #181e26;
-  border: 1px solid #2c3645;
-  color: #9fb0c7;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  padding: 4px 8px;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.btn-mini:hover {
-  border-color: var(--amber);
-  color: var(--amber);
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 16px;
 }
