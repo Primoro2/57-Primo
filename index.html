@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>57E — Système de Réservation de Formations</title>
+  <title>57E — Simulation Système de Formations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
@@ -12,92 +12,168 @@
   <div class="app-layout">
     <!-- SIDEBAR IDENTIQUE AU SCREEN -->
     <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="brand-title">📦 FOXHOLE</div>
-        <div class="user-meta">57E | H SGT | PRIMOR090</div>
-        <div class="role-badge">👤 MEMBRE</div>
+      <div>
+        <div class="sidebar-header">
+          <div class="brand-title">📦 FOXHOLE</div>
+          <div class="user-meta">57E | H SGT | PRIMOR090</div>
+          <div class="role-badge" id="sidebarRoleBadge">👤 MEMBRE</div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="#" class="nav-item">📊 Dashboard</a>
+          <a href="#" class="nav-item">🗺️ Carte & Guerre</a>
+          <a href="#" class="nav-item">🌐 Carte Interactive</a>
+          <a href="#" class="nav-item">👤 Profil</a>
+          <a href="#" class="nav-item">📄 Demandes de Prod</a>
+          <a href="#" class="nav-item">🚛 Demandes de Transport</a>
+          <a href="#" class="nav-item">🧮 Calculateur Craft</a>
+          <a href="#" class="nav-item">📦 Résumé Stock</a>
+          <a href="#" class="nav-item">📈 Graphiques Stock</a>
+          <a href="#" class="nav-item">⚖️ Comparer</a>
+
+          <div class="nav-separator">SIMULATION FORMATIONS</div>
+          <a href="#" class="nav-item active" id="navTrainer" onclick="switchPage('trainer', event)">
+            🎓 1. Espace Formateurs
+          </a>
+          <a href="#" class="nav-item" id="navMember" onclick="switchPage('member', event)">
+            📅 2. Réservation Membre
+          </a>
+        </nav>
       </div>
 
-      <nav class="sidebar-nav">
-        <a href="#" class="nav-item">📊 Dashboard</a>
-        <a href="#" class="nav-item">🗺️ Carte & Guerre</a>
-        <a href="#" class="nav-item">🌐 Carte Interactive</a>
-        <a href="#" class="nav-item">👤 Profil</a>
-        <a href="#" class="nav-item">📄 Demandes de Prod</a>
-        <a href="#" class="nav-item">🚛 Demandes de Transport</a>
-        <a href="#" class="nav-item">🧮 Calculateur Craft</a>
-        <a href="#" class="nav-item">📦 Résumé Stock</a>
-        <a href="#" class="nav-item">📈 Graphiques Stock</a>
-        <a href="#" class="nav-item">⚖️ Comparer</a>
-        <a href="#" class="nav-item active">🎓 Formations & Créneaux</a>
-      </nav>
-
       <div class="sidebar-footer">
+        <button class="btn-reset" onclick="resetSimulation()">↺ RÉINITIALISER LA DÉMO</button>
         <button class="btn-logout">DÉCONNEXION</button>
       </div>
     </aside>
 
     <!-- CONTENU PRINCIPAL -->
     <main class="main-content">
-      <!-- CARTE 1 : CONFIGURATION & MATCHING -->
-      <section class="panel">
-        <div class="panel-header">
-          <h1>🎓 RÉSERVATION & MATCHING DES FORMATIONS</h1>
-          <div class="mode-switch">
-            <button id="btnRoleMember" class="mode-btn active" onclick="setRole('member')">VUE MEMBRE (DISPOS)</button>
-            <button id="btnRoleTrainer" class="mode-btn" onclick="setRole('trainer')">VUE FORMATEUR</button>
-          </div>
-        </div>
 
-        <div class="form-grid">
-          <!-- Colonne gauche : sélection des formations -->
-          <div class="form-col">
-            <label class="field-label" id="formationLabel">FORMATIONS SOUHAITÉES (MULTI-SÉLECTION) :</label>
-            <input type="text" id="searchFormation" class="input-dark" placeholder="🔍 Filtrer les brevets... (ex: Sapeur, Facility)" onkeyup="filterFormations()" />
-            <div class="checklist-box" id="formationList"></div>
-          </div>
-
-          <!-- Colonne droite : résumé et action -->
-          <div class="form-col-side">
-            <label class="field-label">SEMAINE CIBLE :</label>
-            <input type="week" id="weekPicker" class="input-dark" value="2026-W50" />
-
-            <label class="field-label" style="margin-top: 12px;">CRÉNEAUX SÉLECTIONNÉS :</label>
-            <div class="selected-slots-box" id="selectedSlotsSummary">
-              Aucun créneau sélectionné sur le calendrier.
+      <!-- ========================================================= -->
+      <!-- PAGE 1 : ESPACE FORMATEURS                                -->
+      <!-- ========================================================= -->
+      <div id="page-trainer" class="page-view">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h1>🎓 DISPONIBILITÉS FORMATEURS (ÉTAPE 1/2)</h1>
+              <p class="subtext">En début de semaine, les formateurs renseignent leurs créneaux et les brevets qu'ils peuvent encadrer.</p>
             </div>
-
-            <button class="btn-primary" onclick="runMatching()">
-              <span id="submitBtnText">ENREGISTRER & CROISER LES DISPOS</span>
+            <button class="btn-amber-outline" onclick="switchPage('member', event)">
+              PASSER À LA VUE MEMBRE →
             </button>
           </div>
-        </div>
-      </section>
 
-      <!-- CARTE 2 : CALENDRIER HEBDOMADAIRE INTERACTIF -->
-      <section class="panel">
-        <div class="calendar-toolbar">
-          <div>
-            <h2>📅 DISPONIBILITÉS HEBDOMADAIRES & SESSIONS DÉTECTÉES</h2>
-            <p class="subtext">Cliquez sur les cases horaires pour déclarer vos disponibilités. Les créneaux en <span class="text-amber">AMBRE</span> correspondent à un match validé (quota atteint).</p>
+          <div class="form-grid">
+            <div class="form-col">
+              <label class="field-label">FORMATIONS QUE LE FORMATEUR PEUT ANIMER :</label>
+              <input type="text" class="input-dark" placeholder="🔍 Filtrer les formations..." onkeyup="filterList(this.value, 'trainerFormationList')" />
+              <div class="checklist-box" id="trainerFormationList"></div>
+            </div>
+
+            <div class="form-col-side">
+              <label class="field-label">SIMULER EN TANT QUE FORMATEUR :</label>
+              <select id="trainerSelect" class="input-dark" onchange="renderTrainerCalendar()">
+                <option value="Firetech">Firetech (Instructeur Génie/Logi)</option>
+                <option value="Catalan">Catalan (Officier / Multi-rôles)</option>
+                <option value="Valkyrie">Valkyrie (Instructeur Combat/Artillerie)</option>
+              </select>
+
+              <label class="field-label" style="margin-top: 12px;">CRÉNEAUX PUBLIÉS PAR CE FORMATEUR :</label>
+              <div class="selected-slots-box" id="trainerSummaryBox">
+                Aucun créneau sélectionné.
+              </div>
+
+              <button class="btn-primary" onclick="saveTrainerSlots()">
+                PUBLIER CES DISPONIBILITÉS
+              </button>
+            </div>
           </div>
-          <div class="legend">
-            <span class="legend-item"><i class="dot dot-user"></i> Vos dispos</span>
-            <span class="legend-item"><i class="dot dot-trainer"></i> Formateur dispo</span>
-            <span class="legend-item"><i class="dot dot-match"></i> Session confirmée (≥3)</span>
+        </section>
+
+        <section class="panel">
+          <div class="calendar-toolbar">
+            <div>
+              <h2>🗓️ CALENDRIER DES FORMATEURS</h2>
+              <p class="subtext">Cliquez sur les cases pour ajouter/retirer les créneaux du formateur sélectionné. Les créneaux des autres formateurs restent visibles.</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-trainer"></i> Formateur actif</span>
+              <span class="legend-item"><i class="dot dot-other"></i> Autres formateurs</span>
+            </div>
           </div>
-        </div>
 
-        <div class="calendar-wrapper">
-          <table class="calendar-table" id="calendarGrid"></table>
-        </div>
-      </section>
+          <div class="calendar-wrapper">
+            <table class="calendar-table" id="trainerCalendarGrid"></table>
+          </div>
+        </section>
+      </div>
 
-      <!-- CARTE 3 : RÉSULTAT DU CROISEMENT & APERÇU BOT DISCORD -->
-      <section class="panel" id="resultsPanel">
-        <h2>⚡ SESSIONS GÉNÉRÉES & ANNONCE DISCORD AUTOMATIQUE</h2>
-        <div class="results-grid" id="matchedSessionsContainer"></div>
-      </section>
+      <!-- ========================================================= -->
+      <!-- PAGE 2 : RÉSERVATION MEMBRE & MATCHING                    -->
+      <!-- ========================================================= -->
+      <div id="page-member" class="page-view" style="display: none;">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h1>📅 RÉSERVATION DE FORMATION — MEMBRE (ÉTAPE 2/2)</h1>
+              <p class="subtext">Cochez les brevets souhaités et indiquez vos horaires. Le système croise vos dispos avec celles des formateurs.</p>
+            </div>
+            <button class="btn-amber-outline" onclick="switchPage('trainer', event)">
+              ← RETOUR ESPACE FORMATEURS
+            </button>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-col">
+              <label class="field-label">BREVETS QUE JE SOUHAITE PASSER :</label>
+              <input type="text" class="input-dark" placeholder="🔍 Filtrer les brevets... (ex: Sapeur)" onkeyup="filterList(this.value, 'memberFormationList')" />
+              <div class="checklist-box" id="memberFormationList"></div>
+            </div>
+
+            <div class="form-col-side">
+              <label class="field-label">SIMULATION AUTRES INSCRITS :</label>
+              <label class="sim-toggle">
+                <input type="checkbox" id="simulateOtherRecruits" checked onchange="renderMemberCalendar(); runMatching();" />
+                <span>Simuler 2 autres recrues inscrites (pour tester le quota min de 3 joueurs)</span>
+              </label>
+
+              <label class="field-label" style="margin-top: 12px;">MES CRÉNEAUX DISPONIBLES :</label>
+              <div class="selected-slots-box" id="memberSummaryBox">
+                Aucun créneau sélectionné.
+              </div>
+
+              <button class="btn-primary" onclick="runMatching()">
+                LANCER LE CROISEMENT AUTO
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="calendar-toolbar">
+            <div>
+              <h2>🗓️ MON CALENDRIER DE DISPONIBILITÉS</h2>
+              <p class="subtext">Cliquez sur vos créneaux libres. Les cases deviennent <span class="text-amber">AMBRE</span> dès qu'un formateur correspond à votre demande.</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-user"></i> Mes dispos</span>
+              <span class="legend-item"><i class="dot dot-match"></i> Match avec un formateur</span>
+            </div>
+          </div>
+
+          <div class="calendar-wrapper">
+            <table class="calendar-table" id="memberCalendarGrid"></table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>⚡ RÉSULTAT DU CROISEMENT & ANNONCE BOT DISCORD</h2>
+          <div class="results-grid" id="matchedSessionsContainer"></div>
+        </section>
+      </div>
+
     </main>
   </div>
 
