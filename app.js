@@ -14,39 +14,37 @@ const FORMATIONS = [
 const DAYS = ['LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI', 'SAMEDI', 'DIMANCHE'];
 const HOURS = ['17h-18h', '18h-19h', '19h-20h', '20h-21h', '21h-22h', '22h-23h'];
 
-// Chaque formateur associe un créneau ("JOUR_HEURE") à la liste précise des formations qu'il accepte ce jour-là
+// Chaque créneau ("JOUR_HEURE") pointe vers une formation précise pour le formateur
 const DEFAULT_STATE = {
   trainers: {
     Firetech: {
-      schedule: {
-        'LUNDI_18h-19h': ['facility_simple', 'facility_avance'],
-        'JEUDI_20h-21h': ['facility_simple', 'logi_simple', 'logi_avance'],
-        'SAMEDI_18h-19h': ['facility_avance']
+      slots: {
+        'LUNDI_18h-19h': 'facility_simple',
+        'JEUDI_20h-21h': 'facility_avance',
+        'SAMEDI_18h-19h': 'logi_simple'
       }
     },
     Catalan: {
-      schedule: {
-        'VENDREDI_21h-22h': ['logi_avance', 'arme_campagne']
+      slots: {
+        'VENDREDI_21h-22h': 'logi_avance'
       }
     },
     Valkyrie: {
-      schedule: {
-        'JEUDI_20h-21h': ['arme_kinetique', 'arme_roquette'],
-        'DIMANCHE_17h-18h': ['sniper', 'medecin_simple', 'arme_grenadier']
+      slots: {
+        'DIMANCHE_17h-18h': 'sniper'
       }
     }
   },
   member: {
-    formations: ['facility_simple', 'arme_roquette'],
+    formations: ['facility_avance', 'arme_roquette'],
     slots: ['JEUDI_19h-20h', 'JEUDI_20h-21h', 'SAMEDI_18h-19h']
   }
 };
 
-let state = JSON.parse(localStorage.getItem('foxhole_57e_sim_v2')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
-let activeModalSlot = null;
+let state = JSON.parse(localStorage.getItem('foxhole_57e_sim_v3')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
 
 function saveState() {
-  localStorage.setItem('foxhole_57e_sim_v2', JSON.stringify(state));
+  localStorage.setItem('foxhole_57e_sim_v3', JSON.stringify(state));
 }
 
 function resetSimulation() {
@@ -60,7 +58,6 @@ function getFormationName(id) {
   return f ? f.name : id;
 }
 
-// Navigation entre les 2 pages
 function switchPage(page, event) {
   if (event) event.preventDefault();
 
@@ -70,8 +67,8 @@ function switchPage(page, event) {
   document.getElementById('navTrainer').classList.toggle('active', page === 'trainer');
   document.getElementById('navMember').classList.toggle('active', page === 'member');
 
-  const badge = document.getElementById('sidebarRoleBadge');
-  badge.innerText = page === 'trainer' ? '🎓 MODE FORMATEUR' : '👤 MEMBRE';
+  document.getElementById('sidebarRoleBadge').innerText =
+    page === 'trainer' ? '🎓 MODE FORMATEUR' : '👤 MEMBRE';
 
   renderAll();
 }
@@ -84,65 +81,23 @@ function filterList(query, containerId) {
 }
 
 // =========================================================
-// PAGE 1 : FORMATEURS (CHOIX DES FORMATIONS PAR CRÉNEAU)
+// PAGE 1 : FORMATEURS (CHOIX DIRECT PAR HORAIRE)
 // =========================================================
-function openSlotModal(slotKey) {
-  activeModalSlot = slotKey;
+function setTrainerSlotFormation(slotKey, formationId) {
   const trainerName = document.getElementById('trainerSelect').value;
-  const currentFormations = state.trainers[trainerName].schedule[slotKey] || [];
-  const [day, hour] = slotKey.split('_');
-
-  document.getElementById('modalTitle').innerText = `🎓 ${trainerName.toUpperCase()} — ${day} ${hour}`;
-  const container = document.getElementById('modalFormationList');
-  container.innerHTML = '';
-
-  FORMATIONS.forEach(f => {
-    const checked = currentFormations.includes(f.id) ? 'checked' : '';
-    container.innerHTML += `
-      <label class="check-item">
-        <span>
-          <input type="checkbox" class="modal-formation-cb" value="${f.id}" ${checked} />
-          ${f.name}
-        </span>
-        <span class="badge-quota">Quota min: ${f.quota}</span>
-      </label>
-    `;
-  });
-
-  document.getElementById('slotModal').style.display = 'flex';
-}
-
-function selectAllModalFormations(checkedState) {
-  document.querySelectorAll('.modal-formation-cb').forEach(cb => {
-    cb.checked = checkedState;
-  });
-}
-
-function closeSlotModal(event) {
-  if (event && event.target !== document.getElementById('slotModal')) return;
-  document.getElementById('slotModal').style.display = 'none';
-  activeModalSlot = null;
-}
-
-function saveModalSlot() {
-  if (!activeModalSlot) return;
-  const trainerName = document.getElementById('trainerSelect').value;
-  const selected = Array.from(document.querySelectorAll('.modal-formation-cb:checked')).map(cb => cb.value);
-
-  if (selected.length > 0) {
-    state.trainers[trainerName].schedule[activeModalSlot] = selected;
+  if (formationId) {
+    state.trainers[trainerName].slots[slotKey] = formationId;
   } else {
-    delete state.trainers[trainerName].schedule[activeModalSlot];
+    delete state.trainers[trainerName].slots[slotKey];
   }
-
   saveState();
-  closeSlotModal();
   renderTrainerCalendar();
+  runMatching();
 }
 
 function renderTrainerCalendar() {
   const activeTrainer = document.getElementById('trainerSelect').value;
-  const activeSchedule = state.trainers[activeTrainer].schedule;
+  const activeSlots = state.trainers[activeTrainer].slots;
   const table = document.getElementById('trainerCalendarGrid');
 
   let html = '<thead><tr><th>HORAIRE</th>' + DAYS.map(d => `<th>${d}</th>`).join('') + '</tr></thead><tbody>';
@@ -151,27 +106,32 @@ function renderTrainerCalendar() {
     html += `<tr><td class="hour-col">${hour}</td>`;
     DAYS.forEach(day => {
       const key = `${day}_${hour}`;
-      const myFormations = activeSchedule[key] || [];
+      const selectedFormation = activeSlots[key] || '';
 
-      // Autres formateurs sur ce même créneau
       const otherTrainers = Object.entries(state.trainers)
-        .filter(([name, data]) => name !== activeTrainer && data.schedule[key] && data.schedule[key].length > 0)
-        .map(([name, data]) => `${name} (${data.schedule[key].length})`);
+        .filter(([name, data]) => name !== activeTrainer && data.slots[key])
+        .map(([name, data]) => `${name}: ${getFormationName(data.slots[key])}`);
 
-      let cellClass = 'slot-cell';
-      let label = '+';
+      let cellClass = '';
+      if (selectedFormation) cellClass = 'slot-trainer';
+      else if (otherTrainers.length > 0) cellClass = 'slot-other';
 
-      if (myFormations.length > 0) {
-        cellClass += ' slot-trainer';
-        const names = myFormations.map(id => getFormationName(id));
-        const preview = names.length <= 2 ? names.join('<br>') : `${names[0]}<br>+${names.length - 1} autre(s)`;
-        label = `🎓 <strong>${activeTrainer}</strong><span class="cell-tags">${preview}</span>`;
-      } else if (otherTrainers.length > 0) {
-        cellClass += ' slot-other';
-        label = `👤 ${otherTrainers.join(', ')}`;
-      }
+      const optionsHtml =
+        `<option value="">-- Aucune --</option>` +
+        FORMATIONS.map(f => `<option value="${f.id}" ${selectedFormation === f.id ? 'selected' : ''}>${f.name}</option>`).join('');
 
-      html += `<td class="${cellClass}" onclick="openSlotModal('${key}')">${label}</td>`;
+      const otherHtml = otherTrainers.length
+        ? `<span class="other-trainer-hint">👤 ${otherTrainers.join(' | ')}</span>`
+        : '';
+
+      html += `
+        <td class="${cellClass}">
+          <select class="slot-select" onchange="setTrainerSlotFormation('${key}', this.value)">
+            ${optionsHtml}
+          </select>
+          ${otherHtml}
+        </td>
+      `;
     });
     html += '</tr>';
   });
@@ -180,10 +140,10 @@ function renderTrainerCalendar() {
   table.innerHTML = html;
 
   const summary = document.getElementById('trainerSummaryBox');
-  const entries = Object.entries(activeSchedule);
+  const entries = Object.entries(activeSlots);
   summary.innerHTML = entries.length
-    ? entries.map(([slot, fIds]) => `• <strong>${slot.replace('_', ' ')}</strong> : ${fIds.map(getFormationName).join(', ')}`).join('<br>')
-    : 'Aucun créneau publié. Cliquez sur une case du calendrier ci-dessous.';
+    ? entries.map(([slot, fId]) => `• <strong>${slot.replace('_', ' ')}</strong> → ${getFormationName(fId)}`).join('<br>')
+    : 'Aucun créneau configuré pour ce formateur.';
 }
 
 // =========================================================
@@ -232,11 +192,10 @@ function toggleMemberSlot(slotKey) {
 function findMatchesForSlot(slotKey) {
   const matches = [];
   Object.entries(state.trainers).forEach(([trainerName, data]) => {
-    const offeredOnSlot = data.schedule[slotKey] || [];
-    const commonFormations = offeredOnSlot.filter(fId => state.member.formations.includes(fId));
-    commonFormations.forEach(fId => {
-      matches.push({ trainer: trainerName, formationId: fId });
-    });
+    const offeredFormation = data.slots[slotKey];
+    if (offeredFormation && state.member.formations.includes(offeredFormation)) {
+      matches.push({ trainer: trainerName, formationId: offeredFormation });
+    }
   });
   return matches;
 }
@@ -254,14 +213,12 @@ function renderMemberCalendar() {
       const isMemberDispo = state.member.slots.includes(key);
       const matches = isMemberDispo ? findMatchesForSlot(key) : [];
 
-      let cellClass = 'slot-cell';
+      let cellClass = 'member-slot-cell';
       let label = '+';
 
       if (isMemberDispo && matches.length > 0) {
         cellClass += ' slot-match';
-        const firstMatchName = getFormationName(matches[0].formationId);
-        const extra = matches.length > 1 ? ` (+${matches.length - 1})` : '';
-        label = `⚡ MATCH<span class="cell-tags">${firstMatchName}${extra}<br>(${matches[0].trainer})</span>`;
+        label = `⚡ MATCH<span class="cell-tags">${getFormationName(matches[0].formationId)}<br>(${matches[0].trainer})</span>`;
       } else if (isMemberDispo) {
         cellClass += ' slot-user';
         label = '✓ Dispo';
@@ -329,7 +286,7 @@ function runMatching() {
   });
 
   if (!foundAny) {
-    container.innerHTML = `<p class="subtext">Aucun créneau commun détecté pour l'instant entre vos disponibilités et les formations proposées par les formateurs.</p>`;
+    container.innerHTML = `<p class="subtext">Aucun créneau commun détecté pour l'instant entre vos disponibilités et les formations choisies par les formateurs.</p>`;
   }
 }
 
