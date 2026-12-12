@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>57E — Système de Réservation de Formations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR IDENTIQUE AU SCREEN -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-title">📦 FOXHOLE</div>
+        <div class="user-meta">57E | H SGT | PRIMOR090</div>
+        <div class="role-badge">👤 MEMBRE</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item">📊 Dashboard</a>
+        <a href="#" class="nav-item">🗺️ Carte & Guerre</a>
+        <a href="#" class="nav-item">🌐 Carte Interactive</a>
+        <a href="#" class="nav-item">👤 Profil</a>
+        <a href="#" class="nav-item">📄 Demandes de Prod</a>
+        <a href="#" class="nav-item">🚛 Demandes de Transport</a>
+        <a href="#" class="nav-item">🧮 Calculateur Craft</a>
+        <a href="#" class="nav-item">📦 Résumé Stock</a>
+        <a href="#" class="nav-item">📈 Graphiques Stock</a>
+        <a href="#" class="nav-item">⚖️ Comparer</a>
+        <a href="#" class="nav-item active">🎓 Formations & Créneaux</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-logout">DÉCONNEXION</button>
+      </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="main-content">
+      <!-- CARTE 1 : CONFIGURATION & MATCHING -->
+      <section class="panel">
+        <div class="panel-header">
+          <h1>🎓 RÉSERVATION & MATCHING DES FORMATIONS</h1>
+          <div class="mode-switch">
+            <button id="btnRoleMember" class="mode-btn active" onclick="setRole('member')">VUE MEMBRE (DISPOS)</button>
+            <button id="btnRoleTrainer" class="mode-btn" onclick="setRole('trainer')">VUE FORMATEUR</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- Colonne gauche : sélection des formations -->
+          <div class="form-col">
+            <label class="field-label" id="formationLabel">FORMATIONS SOUHAITÉES (MULTI-SÉLECTION) :</label>
+            <input type="text" id="searchFormation" class="input-dark" placeholder="🔍 Filtrer les brevets... (ex: Sapeur, Facility)" onkeyup="filterFormations()" />
+            <div class="checklist-box" id="formationList"></div>
+          </div>
+
+          <!-- Colonne droite : résumé et action -->
+          <div class="form-col-side">
+            <label class="field-label">SEMAINE CIBLE :</label>
+            <input type="week" id="weekPicker" class="input-dark" value="2026-W50" />
+
+            <label class="field-label" style="margin-top: 12px;">CRÉNEAUX SÉLECTIONNÉS :</label>
+            <div class="selected-slots-box" id="selectedSlotsSummary">
+              Aucun créneau sélectionné sur le calendrier.
+            </div>
+
+            <button class="btn-primary" onclick="runMatching()">
+              <span id="submitBtnText">ENREGISTRER & CROISER LES DISPOS</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARTE 2 : CALENDRIER HEBDOMADAIRE INTERACTIF -->
+      <section class="panel">
+        <div class="calendar-toolbar">
+          <div>
+            <h2>📅 DISPONIBILITÉS HEBDOMADAIRES & SESSIONS DÉTECTÉES</h2>
+            <p class="subtext">Cliquez sur les cases horaires pour déclarer vos disponibilités. Les créneaux en <span class="text-amber">AMBRE</span> correspondent à un match validé (quota atteint).</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot dot-user"></i> Vos dispos</span>
+            <span class="legend-item"><i class="dot dot-trainer"></i> Formateur dispo</span>
+            <span class="legend-item"><i class="dot dot-match"></i> Session confirmée (≥3)</span>
+          </div>
+        </div>
+
+        <div class="calendar-wrapper">
+          <table class="calendar-table" id="calendarGrid"></table>
+        </div>
+      </section>
+
+      <!-- CARTE 3 : RÉSULTAT DU CROISEMENT & APERÇU BOT DISCORD -->
+      <section class="panel" id="resultsPanel">
+        <h2>⚡ SESSIONS GÉNÉRÉES & ANNONCE DISCORD AUTOMATIQUE</h2>
+        <div class="results-grid" id="matchedSessionsContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
